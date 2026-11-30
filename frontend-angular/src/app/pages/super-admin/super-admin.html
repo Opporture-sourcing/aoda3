@@ -1,0 +1,263 @@
+<main id="main" class="page admin" tabindex="-1" aria-labelledby="page-title">
+  <div class="dash-head">
+    <div>
+      <p class="kicker">Super admin</p>
+      <h1 id="page-title">Platform overview</h1>
+      <p>Scans, reports and users across AODA Shield.</p>
+    </div>
+    <app-date-range-filter class="dash-range" label="Time range" [compact]="true" [presets]="presets"
+                           [value]="range()" (valueChange)="setRange($event)" />
+  </div>
+
+  @if (loadError()) {
+    <div class="alert alert-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-link" (click)="load()">Try again</button></div>
+  }
+  @if (loading() && !data()) {
+    <p class="state"><span class="spinner spinner-dark" aria-hidden="true"></span> Loading the dashboard…</p>
+  }
+
+  @if (data()) {
+  <!-- ===================== Key figures, grouped ===================== -->
+  <h2 class="visually-hidden">Key figures {{ rangePhrase() }}</h2>
+  @if (groups(); as g) {
+  <div class="kgroups">
+    <!-- Scans: total + status breakdown -->
+    <section class="kg kg-scans" aria-labelledby="kg-scans">
+      <header class="kg-head">
+        <span class="kg-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+        <h3 id="kg-scans">Scans</h3>
+        @if (g.scans.delta !== null) {
+          <span class="kg-delta" [class.good]="g.scans.delta >= 0" [class.bad]="g.scans.delta < 0"
+                [attr.aria-label]="(g.scans.delta >= 0 ? 'Up ' : 'Down ') + g.scans.delta + '% versus the previous period'">
+            {{ g.scans.delta >= 0 ? '▲ +' : '▼ ' }}{{ g.scans.delta }}%
+          </span>
+        }
+      </header>
+      <div class="kg-scans-body">
+        <div class="kg-total">
+          <span class="kg-value">{{ g.scans.total }}</span>
+          <span class="kg-sub">total scans · {{ rangeText() }}</span>
+        </div>
+        <div class="kg-split">
+          <div class="seg" aria-hidden="true">
+            @for (s of statusSplit(); track s.key) {
+              @if (s.n) { <span [class]="'seg-' + s.key" [style.flex-grow]="s.pct"></span> }
+            }
+            @if (!g.scans.total) { <span class="seg-empty"></span> }
+          </div>
+          <ul class="kg-status">
+            @for (s of statusSplit(); track s.key) {
+              <li>
+                <i [class]="'dot seg-' + s.key" aria-hidden="true"></i>
+                <span class="kg-status-n">{{ s.n | number }}</span>
+                <span class="kg-status-l">{{ s.label }}</span>
+              </li>
+            }
+          </ul>
+          <p class="kg-foot">{{ g.scans.failureRate }}% failure rate</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reports and e-mails -->
+    <section class="kg" aria-labelledby="kg-reports">
+      <header class="kg-head">
+        <span class="kg-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span>
+        <h3 id="kg-reports">Reports &amp; emails</h3>
+      </header>
+      <div class="kg-pair">
+        @for (m of g.reports; track m.label) {
+          <div class="kg-metric">
+            <span class="kg-value">{{ m.value }}</span>
+            <span class="kg-label">{{ m.label }}</span>
+            @if (m.delta !== null) {
+              <span class="kg-change" [class.good]="m.delta >= 0" [class.bad]="m.delta < 0">{{ m.delta >= 0 ? '▲ +' : '▼ ' }}{{ m.delta }}%</span>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- Users -->
+    <section class="kg" aria-labelledby="kg-users">
+      <header class="kg-head">
+        <span class="kg-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16 4.1a4 4 0 0 1 0 7.8M22 21c0-3-1.8-5.6-4.5-6.6"/></svg></span>
+        <h3 id="kg-users">Users</h3>
+      </header>
+      <div class="kg-pair">
+        <div class="kg-metric">
+          <span class="kg-value">{{ g.users.registered }}</span>
+          <span class="kg-label">Registered users</span>
+          <span class="kg-change good">+{{ g.users.newInPeriod }} new</span>
+        </div>
+        <div class="kg-metric">
+          <span class="kg-value">{{ g.users.signedIn }}</span>
+          <span class="kg-label">Signed in</span>
+          @if (g.users.signedInDelta !== null) {
+            <span class="kg-change" [class.good]="g.users.signedInDelta >= 0" [class.bad]="g.users.signedInDelta < 0">{{ g.users.signedInDelta >= 0 ? '▲ +' : '▼ ' }}{{ g.users.signedInDelta }}%</span>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+  <p class="kg-note">Changes (▲ ▼) compare with the previous period of the same length.</p>
+  }
+
+  <!-- ===================== Scans per day + status ===================== -->
+  <div class="grid-main">
+    <section class="panel" aria-labelledby="chart-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="chart-title">Scans per day</h2>
+          <p class="panel-sub">{{ periodTotal() | number }} scans {{ rangePhrase() }}</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-small" [attr.aria-pressed]="showTable()" (click)="showTable.set(!showTable())">
+          {{ showTable() ? 'Show chart' : 'Show table' }}
+        </button>
+      </div>
+
+      <div #chartBox>
+      @if (!showTable()) {
+        <div class="chart" tabindex="0" role="img"
+             [attr.aria-label]="'Column chart of scans per day, ' + rangeText() + '. Use the left and right arrow keys to read each day, or choose Show table.'"
+             (keydown)="onChartKey($event)" (mouseleave)="hovered.set(null)" (blur)="hovered.set(null)">
+          <svg [attr.width]="chartW()" [attr.height]="chartH" aria-hidden="true">
+            @for (t of chart().ticks; track t.v) {
+              <line class="grid" [attr.x1]="chart().left" [attr.x2]="chart().right" [attr.y1]="t.y" [attr.y2]="t.y" />
+              <text class="tick" [attr.x]="chart().left - 8" [attr.y]="t.y + 4" text-anchor="end">{{ t.v | number }}</text>
+            }
+            @for (b of chart().bars; track b.i) {
+              @if (b.path) { <path class="bar" [class.is-hover]="hovered() === b.i" [attr.d]="b.path" /> }
+              @if (b.showTick) {
+                <text class="tick" [attr.x]="b.cx" [attr.y]="chart().base + 18" text-anchor="middle">{{ b.label }}</text>
+              }
+              <rect class="hit" [attr.x]="b.bandX" [attr.y]="chart().top" [attr.width]="b.band" [attr.height]="chart().innerH"
+                    (mouseenter)="hovered.set(b.i)" />
+            }
+          </svg>
+          @if (tip(); as t) {
+            <div class="tip" [style.left.px]="t.left" [style.top.px]="t.top">
+              <strong>{{ t.label }}</strong>
+              <span><i class="sw" aria-hidden="true"></i>{{ t.scans }} scans</span>
+              <span class="muted">{{ t.failed }} failed</span>
+            </div>
+          }
+        </div>
+        <p class="visually-hidden" aria-live="polite">{{ tip() ? tip()!.label + ': ' + tip()!.scans + ' scans, ' + tip()!.failed + ' failed' : '' }}</p>
+      } @else {
+        <div class="table-wrap table-scroll">
+          <table>
+            <caption class="visually-hidden">Scans per day, {{ rangeText() }}</caption>
+            <thead><tr><th scope="col">Date</th><th scope="col" class="num">Scans</th><th scope="col" class="num">Failed</th></tr></thead>
+            <tbody>
+              @for (b of chart().bars.slice().reverse(); track b.i) {
+                <tr><td>{{ b.label }}</td><td class="num">{{ b.scans }}</td><td class="num">{{ b.failed }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      </div>
+    </section>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="sev-title">
+        <h2 id="sev-title">Issues found by severity</h2>
+        <p class="panel-sub">All reports, {{ rangeText() }}</p>
+        <ul class="sev">
+          @for (s of severity(); track s.key) {
+            <li>
+              <span class="sev-name">{{ s.label }}</span>
+              <span class="bar" aria-hidden="true"><span [class]="'fill f-' + s.key" [style.--w]="s.w + '%'"></span></span>
+              <span class="sev-n">{{ s.n | number }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===================== Recent scans ===================== -->
+  <section class="panel" aria-labelledby="recent-title">
+    <div class="panel-head">
+      <div>
+        <h2 id="recent-title">Recent scans</h2>
+        <p class="panel-sub">Latest scans from all users</p>
+      </div>
+      <a class="btn btn-secondary btn-small" routerLink="/super-admin/scans">Manage scans</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Website</th><th scope="col">Level</th><th scope="col">Requested by</th>
+            <th scope="col">Status</th><th scope="col" class="num">Issues</th><th scope="col">When</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of scans(); track s.id) {
+            <tr>
+              <td><span class="site">{{ s.site }}</span>@if (s.subdomains.length) { <span class="muted"> + {{ s.subdomains.length }} subdomain{{ s.subdomains.length > 1 ? 's' : '' }}</span> }</td>
+              <td><span class="tag">{{ s.level }}</span></td>
+              <td>{{ s.user }}</td>
+              <td><span class="status" [class]="'status ' + s.statusCss"><i aria-hidden="true"></i>{{ s.status }}</span></td>
+              <td class="num">{{ s.issues === null ? '—' : (s.issues | number) }}</td>
+              <td class="muted nowrap">{{ s.when }}</td>
+            </tr>
+          } @empty {
+            <tr class="empty-row"><td colspan="6">No scans yet.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================== Users + engine health ===================== -->
+  <div class="grid-main">
+    <section class="panel" aria-labelledby="users-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="users-title">Users</h2>
+          <p class="panel-sub">Most recently active accounts</p>
+        </div>
+        <a class="btn btn-secondary btn-small" routerLink="/super-admin/users">Manage users</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col" class="num">Scans</th><th scope="col">Last sign-in</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            @for (u of users(); track u.id) {
+              <tr>
+                <td><span class="site">{{ u.name }}</span><br><span class="muted small">{{ u.email }}</span></td>
+                <td class="num">{{ u.scans }}</td>
+                <td class="muted nowrap">{{ u.lastSignIn }}</td>
+                <td><span class="status" [class]="'status ' + (u.pending ? 'st-queued' : u.active ? 'st-completed' : 'st-idle')"><i aria-hidden="true"></i>{{ u.pending ? 'Pending' : u.active ? 'Active' : 'Inactive' }}</span></td>
+              </tr>
+            } @empty {
+              <tr class="empty-row"><td colspan="4">No users yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="engines-title">
+      <h2 id="engines-title">Engine health</h2>
+      <p class="panel-sub">Successful runs and average time per scan</p>
+      <ul class="engines">
+        @for (e of engines(); track e.name) {
+          <li>
+            <span class="eng-name">{{ e.name }}</span>
+            <span class="meter" aria-hidden="true"><span [class.meter-warn]="e.success !== null && e.success < 95" [style.width.%]="e.success ?? 0"></span></span>
+            <span class="eng-pct">{{ e.success === null ? 'No runs' : e.success + '%' }}</span>
+            <span class="eng-avg muted">{{ e.avg }}</span>
+          </li>
+        }
+      </ul>
+      <p class="hint">{{ rangeText() }}. Below 95% is highlighted for follow-up.</p>
+    </section>
+  </div>
+  }
+</main>

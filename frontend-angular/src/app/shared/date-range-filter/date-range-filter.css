@@ -1,0 +1,51 @@
+:host { display: block; }
+.drf { position: relative; }
+.drf-label { display: block; margin-bottom: 6px; font-size: .8rem; font-weight: 700; color: var(--ink); }
+
+.drf-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 220px; height: 44px; padding: 0 12px;
+  border: 1.5px solid var(--input-border); border-radius: 12px; background: var(--input-bg, #fff); color: var(--ink);
+  font: inherit; font-size: .92rem; text-align: left; cursor: pointer; }
+.drf-btn:hover { border-color: #95a6b9; }
+.drf-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.drf-btn.is-open { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(1,81,129,.15); }
+.drf-btn.is-set .drf-ico { color: var(--orange-ink); }
+.drf-ico, .drf-caret { flex: 0 0 auto; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.drf-ico { color: var(--primary); }
+.drf-caret { color: var(--primary); transition: transform .15s; }
+.drf-btn.is-open .drf-caret { transform: rotate(180deg); }
+.drf-text { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 8px; overflow: hidden; white-space: nowrap; }
+.drf-current { font-weight: 700; color: var(--primary-900); }
+.drf-span { font-size: .8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+
+.drf-panel { position: absolute; z-index: 40; top: calc(100% + 8px); right: 0; display: grid; grid-template-columns: 220px 260px;
+  border-radius: 16px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; }
+.drf-panel[hidden] { display: none; }
+.drf-panel .drf-title { margin: 0 0 8px; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.drf-presets { padding: 14px 10px 14px 14px; border-right: 1px solid var(--line); background: rgba(230,240,248,.45); }
+.drf-presets ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.drf-preset { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 7px 10px; border: 0; border-radius: 10px;
+  background: none; font: inherit; font-size: .88rem; font-weight: 650; color: var(--ink); text-align: left; cursor: pointer; }
+.drf-preset:hover { background: rgba(1,81,129,.07); }
+.drf-preset[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.drf-preset[aria-pressed="true"] .drf-hint { color: rgba(255,255,255,.8); }
+.drf-hint { font-size: .74rem; font-weight: 500; color: var(--muted); }
+
+.drf-custom { padding: 14px; display: flex; flex-direction: column; }
+.drf-dates { display: grid; gap: 10px; }
+.drf-dates label { display: block; margin-bottom: 4px; font-size: .78rem; font-weight: 700; }
+.drf-dates input { width: 100%; height: 40px; padding: 0 10px; border: 1.5px solid var(--input-border); border-radius: 10px; font: inherit; font-size: .9rem; color: var(--ink); background: #fff; }
+.drf-dates input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(1,81,129,.15); }
+.drf-panel .drf-error { min-height: 1.2em; margin: 8px 0 0; font-size: .78rem; font-weight: 650; color: var(--critical); }
+.drf-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 8px; }
+
+/* Tablets / phones: the panel spans the filter width, quick ranges above the custom dates. */
+@media (max-width: 700px) {
+  .drf-btn { min-width: 0; }
+  .drf-panel { left: 0; right: auto; width: min(100%, 360px); min-width: 280px; grid-template-columns: 1fr; }
+  .drf-presets { border-right: 0; border-bottom: 1px solid var(--line); }
+  .drf-presets ul { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 420px) {
+  .drf-panel { width: calc(100vw - 32px); }
+  .drf-span { display: none; }
+}

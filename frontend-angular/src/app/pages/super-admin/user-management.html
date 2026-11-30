@@ -1,0 +1,156 @@
+<main id="main" class="page admin" tabindex="-1" aria-labelledby="page-title">
+  <div class="page-head">
+    <div>
+      <p class="kicker">Super admin</p>
+      <h1 id="page-title">User management</h1>
+      <p>Edit user details and control who can sign in. Super admin accounts are not listed here.</p>
+    </div>
+  </div>
+
+  <div role="status" aria-live="polite">
+    @if (notice(); as n) { <div class="alert notice" [class.alert-success]="n.type === 'success'" [class.alert-error]="n.type === 'error'">{{ n.text }}</div> }
+  </div>
+
+  <ul class="counters" aria-label="User totals">
+    <li><strong>{{ list()?.totals?.all ?? '—' }}</strong><span>Total users</span></li>
+    <li><strong>{{ list()?.totals?.active ?? '—' }}</strong><span>Active</span></li>
+    <li><strong>{{ list()?.totals?.pending ?? '—' }}</strong><span>Pending (no password yet)</span></li>
+    <li><strong>{{ list()?.totals?.inactive ?? '—' }}</strong><span>Inactive</span></li>
+  </ul>
+
+  <section class="panel" aria-labelledby="list-title">
+    <h2 id="list-title" class="visually-hidden">Users</h2>
+    <div class="filters" role="search" aria-label="Filter users">
+      <div class="field grow">
+        <label for="user-search">Search</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="user-search" type="search" placeholder="Name, email or phone" [value]="search()" (input)="onSearch($any($event.target).value)">
+        </div>
+      </div>
+      <div class="field">
+        <label for="status-filter">Status</label>
+        <select id="status-filter" [value]="statusFilter()" (change)="onStatus($any($event.target).value)">
+          <option value="all">All statuses</option><option value="active">Active</option><option value="pending">Pending</option><option value="inactive">Inactive</option>
+        </select>
+      </div>
+      <app-date-range-filter label="Joined" [value]="range()" (valueChange)="onRange($event)" />
+    </div>
+    <p class="hint result-count" aria-live="polite">{{ loading() ? 'Loading…' : 'Showing ' + (list()?.items?.length ?? 0) + ' of ' + (list()?.total ?? 0) + ' users' }}</p>
+    @if (loadError()) {
+      <div class="alert alert-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-link" (click)="load()">Try again</button></div>
+    }
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Name</th><th scope="col">Phone</th><th scope="col" class="num">Scans</th>
+            <th scope="col">Joined</th><th scope="col">Last sign-in</th><th scope="col">Status</th><th scope="col" class="num">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of list()?.items ?? []; track u.id) {
+            <tr>
+              <td><span class="site">{{ u.full_name || '—' }}</span><br><span class="muted small">{{ u.email }}</span></td>
+              <td class="nowrap">{{ u.phone || '—' }}</td>
+              <td class="num">{{ u.scans }}</td>
+              <td class="muted nowrap">{{ fmtDate(u.created_at) }}</td>
+              <td class="muted nowrap">{{ timeAgo(u.last_login_at) }}</td>
+              <td><span class="status" [class]="'status ' + statusOf(u).css"><i aria-hidden="true"></i>{{ statusOf(u).label }}</span></td>
+              <td>
+                <div class="row-actions">
+                  <button type="button" class="act" [disabled]="busyId() === u.id" (click)="openEdit(u)" [attr.aria-label]="'Edit ' + u.email">Edit</button>
+                  <button type="button" class="act" [disabled]="busyId() === u.id" (click)="sendReset(u)"
+                          [attr.aria-label]="'Email a password-reset link to ' + u.email">Reset link</button>
+                  <button type="button" class="act" [disabled]="busyId() === u.id" (click)="toggleActive(u)"
+                          [attr.aria-label]="(u.status === 'inactive' ? 'Activate ' : 'Deactivate ') + u.email">{{ u.status === 'inactive' ? 'Activate' : 'Deactivate' }}</button>
+                  <button type="button" class="act act-danger" [disabled]="busyId() === u.id" (click)="askDelete(u)"
+                          [attr.aria-label]="'Delete ' + u.email">Delete</button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            @if (!loading()) {
+              <tr class="empty-row"><td colspan="7">No users match these filters. <button type="button" class="btn btn-link" (click)="clearFilters()">Clear filters</button></td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (pages() > 1) {
+      <nav class="pager" aria-label="User list pages">
+        <span class="hint">Page {{ page() }} of {{ pages() }}</span>
+        <span class="pager-btns">
+          <button type="button" class="btn btn-secondary btn-small" [disabled]="page() <= 1 || loading()" (click)="goTo(page() - 1)">Previous</button>
+          <button type="button" class="btn btn-secondary btn-small" [disabled]="page() >= pages() || loading()" (click)="goTo(page() + 1)">Next</button>
+        </span>
+      </nav>
+    }
+  </section>
+</main>
+
+<!-- Edit user -->
+<dialog class="modal" #editDialog aria-labelledby="edit-title">
+  <form class="modal-body" novalidate [formGroup]="form" (submit)="save($event)">
+    <h2 id="edit-title">Edit user</h2>
+    <p class="intro">Update the details of {{ editing()?.full_name || editing()?.email }}.</p>
+    @if (formError()) { <div class="alert alert-error" role="alert">{{ formError() }}</div> }
+
+    <div class="field">
+      <label for="u-name">Full name <span class="req" aria-hidden="true">*</span></label>
+      <input id="u-name" type="text" class="plain-input" formControlName="name" autocomplete="off" aria-describedby="u-name-error" [attr.aria-invalid]="error('name') ? 'true' : null">
+      <p class="field-error" id="u-name-error">{{ error('name') }}</p>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="u-email">Email address <span class="req" aria-hidden="true">*</span></label>
+        <input id="u-email" type="email" class="plain-input" formControlName="email" autocomplete="off" aria-describedby="u-email-error" [attr.aria-invalid]="error('email') ? 'true' : null">
+        <p class="field-error" id="u-email-error">{{ error('email') }}</p>
+      </div>
+      <div class="field">
+        <label for="u-phone">Phone number <span class="legend-note">(optional)</span></label>
+        <input id="u-phone" type="tel" class="plain-input" formControlName="phone" inputmode="tel" placeholder="(416) 555-0123" (input)="onPhoneInput()"
+               aria-describedby="u-phone-error" [attr.aria-invalid]="error('phone') ? 'true' : null">
+        <p class="field-error" id="u-phone-error">{{ error('phone') }}</p>
+      </div>
+    </div>
+    <div class="field-check dialog-check">
+      <input id="u-active" type="checkbox" formControlName="active">
+      <label for="u-active">Active <span class="check-hint">(can sign in)</span></label>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" (click)="closeDialog()">Cancel</button>
+      <button type="submit" class="btn btn-primary btn-inline" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save changes' }}</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Delete confirmation -->
+<dialog class="modal modal-danger" #deleteDialog aria-labelledby="delete-title" aria-describedby="delete-desc">
+  <div class="modal-body">
+    <button type="button" class="modal-x" (click)="cancelDelete()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <span class="danger-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></span>
+    <h2 id="delete-title">Delete this user?</h2>
+    <p class="intro">Please check the account before you continue.</p>
+    @if (deleting(); as u) {
+      <div class="danger-target">
+        <span class="danger-avatar" aria-hidden="true">{{ initials(u.full_name || u.email) }}</span>
+        <span class="danger-who">
+          <strong>{{ u.full_name || 'No name' }}</strong>
+          <span>{{ u.email }}</span>
+        </span>
+        <span class="danger-meta">{{ u.scans }} scan{{ u.scans === 1 ? '' : 's' }}</span>
+      </div>
+    }
+    <ul class="danger-list" id="delete-desc">
+      <li class="is-bad"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span>Loses access and is signed out right away</li>
+      <li class="is-ok"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>Their past scans and reports are kept</li>
+      <li class="is-warn"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>This can't be undone</li>
+    </ul>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" (click)="cancelDelete()" autofocus>Cancel</button>
+      <button type="button" class="btn btn-danger" (click)="confirmDelete()"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>Delete user</button>
+    </div>
+  </div>
+</dialog>

@@ -1,0 +1,36 @@
+# ---------- Secrets and local settings (never commit) ----------
+.env
+.env_server
+# .env.example contains a real API key – share .env.production.example (placeholders only) instead
+.env.example
+
+# ---------- Python ----------
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# ---------- Node / Angular (installed or built again with npm ci / ng build) ----------
+node_modules/
+node_engines/node_modules/
+frontend-angular/dist/
+frontend-angular/.angular/
+frontend-angular-design/dist/
+frontend-angular-design/.angular/
+
+# ---------- Runtime data (scan reports, logs) ----------
+output/*
+!output/.gitkeep
+data/*
+!data/.gitkeep
+gunicorn.pid
+gunicorn.log
+cron-start.log
+
+# ---------- Backups and internal folders (not part of the product) ----------
+*.zip
+multisubdomaincode/
+design/
+test_cases/
+frontend-angular-design/

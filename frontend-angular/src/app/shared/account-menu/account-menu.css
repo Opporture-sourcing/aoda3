@@ -1,0 +1,28 @@
+.account { position: relative; flex: 0 0 auto; }
+.avatar-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 44px; padding: 4px 8px 4px 4px;
+  border-radius: 999px; cursor: pointer; color: var(--primary-900); background: var(--glass-strong); border: 1.5px solid var(--input-border); }
+.avatar-btn:hover, .avatar-btn.is-open { border-color: var(--primary); }
+.avatar-btn.is-open { box-shadow: 0 0 0 3px rgba(1,81,129,.15); }
+.caret { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.avatar-btn.is-open .caret { transform: rotate(180deg); }
+.avatar { width: 34px; height: 34px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 800;
+  color: #fff; background: linear-gradient(140deg, var(--orange), var(--orange-ink)); }
+.avatar-lg { width: 44px; height: 44px; font-size: .95rem; }
+
+.account-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: 280px; max-width: calc(100vw - 32px);
+  padding: 8px; border-radius: 16px; background: #fff; border: 1px solid var(--line);
+  box-shadow: 0 24px 48px -16px rgba(1,42,68,.35), 0 2px 8px rgba(1,42,68,.06); }
+.account-menu[hidden] { display: none; }
+.menu-head { display: flex; align-items: center; gap: 12px; padding: 10px 10px 14px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.menu-who { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.menu-who strong { color: var(--primary-900); font-size: .95rem; }
+.menu-email { font-size: .8rem; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-who .tag { margin-top: 4px; }
+.menu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: none; font: inherit; font-size: .92rem; font-weight: 600; color: var(--ink); text-decoration: none; text-align: left; cursor: pointer; }
+.menu-item:hover { background: var(--primary-50); color: var(--primary-900); }
+.menu-item.is-active { background: var(--primary-50); color: var(--primary); }
+.menu-item svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu-signout { color: var(--critical); }
+.menu-signout:hover { background: #fdecea; color: var(--critical); }

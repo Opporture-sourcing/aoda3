@@ -1,0 +1,11 @@
+.counters .sub { display: block; margin-top: 4px; font-size: .76rem; color: var(--muted); }
+.counters .sub a { font-weight: 700; }
+.site { font-weight: 700; color: var(--primary-900); word-break: break-all; }
+.block { display: block; word-break: break-all; }
+.pw-tip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  border-left: 4px solid var(--orange); background: var(--orange-50); }
+
+.head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+@media (max-width: 600px) { .head-tools { width: 100%; } .head-tools .btn { width: 100%; } }
+.block-right { display: block; white-space: nowrap; }
+.scan-kind { margin-left: 6px; font-size: .7rem; }

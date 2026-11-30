@@ -1,0 +1,27 @@
+{
+  "name": "aoda-shield-node-engines",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Node.js runners for AODA Shield accessibility engines",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@siteimprove/alfa-act": "^0.120.0",
+    "@siteimprove/alfa-device": "^0.120.0",
+    "@siteimprove/alfa-dom": "^0.120.0",
+    "@siteimprove/alfa-http": "^0.120.0",
+    "@siteimprove/alfa-playwright": "^0.84.3",
+    "@siteimprove/alfa-rules": "^0.120.0",
+    "@siteimprove/alfa-url": "^0.120.0",
+    "@siteimprove/alfa-web": "^0.120.0",
+    "accessibility-checker-engine": "^4.0.35",
+    "accessibility-insights-scan": "^3.5.0",
+    "axe-core": "^4.14.0",
+    "lighthouse": "^13.6.0",
+    "pa11y": "^10.0.0",
+    "playwright": "^1.65.1",
+    "sa11y": "^5.1.0"
+  }
+}

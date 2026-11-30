@@ -1,0 +1,182 @@
+<main id="main" class="page admin" tabindex="-1" aria-labelledby="page-title">
+  <div class="page-head">
+    <div>
+      <p class="kicker">Super admin</p>
+      <h1 id="page-title">Scan management</h1>
+      <p>Every scan from every user: follow progress, download reports, rerun, cancel or remove scans.</p>
+    </div>
+  </div>
+
+  <div role="status" aria-live="polite">
+    @if (notice(); as n) { <div class="alert notice" [class.alert-success]="n.type === 'success'" [class.alert-error]="n.type === 'error'">{{ n.text }}</div> }
+  </div>
+
+  <ul class="counters" aria-label="Scan totals">
+    <li><strong>{{ list()?.totals?.all ?? '—' }}</strong><span>All scans</span></li>
+    <li><strong>{{ list()?.totals?.completed ?? '—' }}</strong><span>Completed</span></li>
+    <li><strong>{{ list()?.totals?.active ?? '—' }}</strong><span>Running or queued</span></li>
+    <li><strong>{{ list() ? list()!.totals.failed + list()!.totals.cancelled : '—' }}</strong><span>Failed or cancelled</span></li>
+  </ul>
+
+  <section class="panel" aria-labelledby="list-title">
+    <h2 id="list-title" class="visually-hidden">Scans</h2>
+    <div class="filters" role="search" aria-label="Filter scans">
+      <div class="field grow">
+        <label for="scan-search">Search</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="scan-search" type="search" placeholder="Website, subdomain, email or scan ID" [value]="search()" (input)="onSearch($any($event.target).value)">
+        </div>
+      </div>
+      <div class="field">
+        <label for="status-filter">Status</label>
+        <select id="status-filter" [value]="statusFilter()" (change)="onFilter('status', $any($event.target).value)">
+          <option value="all">All statuses</option>
+          @for (s of statuses; track s.id) { <option [value]="s.id">{{ s.label }}</option> }
+        </select>
+      </div>
+      <div class="field">
+        <label for="level-filter">Level</label>
+        <select id="level-filter" [value]="levelFilter()" (change)="onFilter('level', $any($event.target).value)">
+          <option value="all">All levels</option><option value="A">Level A</option><option value="AA">Level AA</option><option value="AAA">Level AAA</option>
+        </select>
+      </div>
+      <app-date-range-filter label="Scan date" [value]="range()" (valueChange)="onRange($event)" />
+    </div>
+    <p class="hint result-count" aria-live="polite">{{ loading() ? 'Loading…' : 'Showing ' + (list()?.items?.length ?? 0) + ' of ' + (list()?.total ?? 0) + ' scans' }}</p>
+    @if (loadError()) {
+      <div class="alert alert-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-link" (click)="load()">Try again</button></div>
+    }
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Website</th><th scope="col">Level</th><th scope="col">Requested by</th><th scope="col" class="num">Pages</th>
+            <th scope="col" class="num">Issues</th><th scope="col">Status</th><th scope="col">When</th><th scope="col" class="num">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of list()?.items ?? []; track s.scan_id) {
+            <tr>
+              <td>
+                <button type="button" class="expand" [attr.aria-expanded]="expanded() === s.scan_id" [attr.aria-controls]="'d-' + s.scan_id" (click)="toggle(s.scan_id)">
+                  <span class="chev" aria-hidden="true">▸</span>
+                  <span class="site">{{ s.website }}</span>
+                </button>
+                <span class="muted small sub-line">{{ s.scan_id }}@if (s.subdomains.length) { · {{ s.subdomains.length }} subdomain{{ s.subdomains.length > 1 ? 's' : '' }} }</span>
+                <span class="muted small sub-line site-count">
+                  @if (s.reused) { <span class="tag tag-reused" title="An existing report was re-sent; no new scan was run">Re-sent report</span> }
+                  @if (s.website_scans) { Website scanned {{ s.website_scans }}× by {{ s.website_requesters }} {{ s.website_requesters === 1 ? 'person' : 'people' }} }
+                </span>
+              </td>
+              <td><span class="tag">{{ s.scan_level }}</span></td>
+              <td>{{ s.requested_by || '—' }}@if (s.requester_name) { <br><span class="muted small">{{ s.requester_name }}</span> }</td>
+              <td class="num">{{ s.pages_scanned || '—' }}</td>
+              <td class="num">{{ s.issues_total === null ? '—' : (s.issues_total | number) }}</td>
+              <td>
+                <span class="status" [class]="'status ' + (STATUS[s.status]?.css ?? 'st-idle')"><i aria-hidden="true"></i>{{ STATUS[s.status]?.label ?? s.status }}</span>
+                @if (isActive(s)) { <br><span class="muted small">{{ s.progress }}% · {{ s.current_stage }}</span> }
+              </td>
+              <td class="muted nowrap">{{ timeAgo(s.created_at, '—') }}</td>
+              <td>
+                <div class="row-actions">
+                  @if (s.status === 'completed') {
+                    <button type="button" class="act act-primary" [disabled]="busyId() === s.scan_id + '/consolidated_pdf'" (click)="download(s)"
+                            [attr.aria-label]="'Download the PDF report for ' + s.website">PDF</button>
+                  }
+                  @if (isActive(s)) {
+                    <button type="button" class="act" [disabled]="busyId() === s.scan_id" (click)="cancel(s)" [attr.aria-label]="'Cancel the scan of ' + s.website">Cancel</button>
+                  } @else {
+                    <button type="button" class="act" [disabled]="busyId() === s.scan_id" (click)="rescan(s)" [attr.aria-label]="'Rescan ' + s.website">Rescan</button>
+                  }
+                  <button type="button" class="act act-danger" [disabled]="busyId() === s.scan_id" (click)="askDelete(s)" [attr.aria-label]="'Delete the scan of ' + s.website">Delete</button>
+                </div>
+              </td>
+            </tr>
+            @if (expanded() === s.scan_id) {
+              <tr class="detail-row" [id]="'d-' + s.scan_id">
+                <td colspan="8">
+                  @if (detailLoading() && !detail()) {
+                    <p class="state"><span class="spinner spinner-dark" aria-hidden="true"></span> Loading details…</p>
+                  } @else if (detail(); as d) {
+                    <dl class="scan-detail">
+                      <div><dt>Main website</dt><dd>{{ d.website_url }}</dd></div>
+                      <div><dt>Subdomains</dt><dd>{{ d.subdomains.length ? d.subdomains.join(', ') : 'None' }}</dd></div>
+                      <div><dt>Scanning level</dt><dd>WCAG 2.2 {{ d.scan_level_label }}</dd></div>
+                      <div><dt>Requested</dt><dd>{{ fmtDateTime(d.created_at) }}</dd></div>
+                      <div><dt>Completed</dt><dd>{{ fmtDateTime(d.completed_at) }}</dd></div>
+                      @if (d.reused_from) { <div><dt>Report reused from</dt><dd>{{ d.reused_from }}</dd></div> }
+                      @if (d.status === 'completed') {
+                        <div><dt>Issues</dt><dd>{{ d.issues.total | number }} ({{ d.issues.critical }} critical, {{ d.issues.serious }} serious, {{ d.issues.moderate }} moderate, {{ d.issues.minor }} minor)</dd></div>
+                        <div><dt>Issue types / WCAG criteria</dt><dd>{{ d.issue_types }} / {{ d.wcag_criteria }}</dd></div>
+                      }
+                      <div><dt>Engines</dt><dd>
+                        @for (e of d.engines; track e.name; let last = $last) { {{ e.name }} ({{ e.status }}){{ last ? '' : ', ' }} }
+                        @empty { Not started yet }
+                      </dd></div>
+                      @if (d.contacts.length) {
+                        <div><dt>Report requested by</dt><dd>
+                          @for (c of d.contacts; track c.email; let last = $last) { {{ c.name || c.email }} – {{ c.email }}{{ c.verified_at ? ' (verified)' : ' (not verified)' }}{{ last ? '' : '; ' }} }
+                        </dd></div>
+                      }
+                      @if (d.error_message) { <div class="detail-error"><dt>Reason</dt><dd>{{ d.error_message }}</dd></div> }
+                      @if (d.files.length) {
+                        <div><dt>Report files</dt><dd class="file-actions">
+                          @for (f of d.files; track f.id) {
+                            <button type="button" class="act" [disabled]="busyId() === d.scan_id + '/' + f.id" (click)="download(d, f.id, f.type)">{{ f.label }}</button>
+                          }
+                        </dd></div>
+                      }
+                    </dl>
+                  }
+                </td>
+              </tr>
+            }
+          } @empty {
+            @if (!loading()) {
+              <tr class="empty-row"><td colspan="8">No scans match these filters. <button type="button" class="btn btn-link" (click)="clearFilters()">Clear filters</button></td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (pages() > 1) {
+      <nav class="pager" aria-label="Scan list pages">
+        <span class="hint">Page {{ page() }} of {{ pages() }}</span>
+        <span class="pager-btns">
+          <button type="button" class="btn btn-secondary btn-small" [disabled]="page() <= 1 || loading()" (click)="goTo(page() - 1)">Previous</button>
+          <button type="button" class="btn btn-secondary btn-small" [disabled]="page() >= pages() || loading()" (click)="goTo(page() + 1)">Next</button>
+        </span>
+      </nav>
+    }
+  </section>
+</main>
+
+<dialog class="modal modal-danger" #deleteDialog aria-labelledby="delete-title" aria-describedby="delete-desc">
+  <div class="modal-body">
+    <button type="button" class="modal-x" (click)="cancelDelete()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <span class="danger-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></span>
+    <h2 id="delete-title">Delete this scan?</h2>
+    <p class="intro">Please check the scan before you continue.</p>
+    @if (deleting(); as s) {
+      <div class="danger-target">
+        <span class="danger-avatar danger-avatar-site" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></span>
+        <span class="danger-who">
+          <strong>{{ s.website }}</strong>
+          <span>{{ s.scan_id }}</span>
+        </span>
+        <span class="danger-meta">Level {{ s.scan_level }}</span>
+      </div>
+    }
+    <ul class="danger-list" id="delete-desc">
+      <li class="is-bad"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span>Removed for everyone – its report is no longer shown</li>
+      <li class="is-warn"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>A running scan is cancelled first</li>
+      <li class="is-warn"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>This can't be undone</li>
+    </ul>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" (click)="cancelDelete()" autofocus>Cancel</button>
+      <button type="button" class="btn btn-danger" (click)="confirmDelete()"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>Delete scan</button>
+    </div>
+  </div>
+</dialog>

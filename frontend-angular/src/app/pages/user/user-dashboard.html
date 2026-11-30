@@ -1,0 +1,154 @@
+<main id="main" class="page admin user-page" tabindex="-1" aria-labelledby="page-title">
+  <div class="page-head">
+    <div>
+      <p class="kicker">Dashboard</p>
+      <h1 id="page-title">{{ firstName() ? 'Welcome, ' + firstName() : 'Welcome' }}</h1>
+      <p>Your scans, the websites you scanned and their latest results.</p>
+    </div>
+    <div class="head-tools">
+      <app-date-range-filter class="dash-range" label="Period" [compact]="true" [presets]="presets"
+                             [value]="range()" (valueChange)="onRange($event)" />
+      <a class="btn btn-primary btn-inline" routerLink="/generate-report">+ New scan</a>
+    </div>
+  </div>
+
+  <div role="status" aria-live="polite">
+    @if (notice(); as n) {
+      <div class="alert notice" [class.alert-success]="n.type === 'success'" [class.alert-error]="n.type === 'error'">{{ n.text }}</div>
+    }
+  </div>
+
+  @if (user() && !user()!.hasPassword) {
+    <div class="alert pw-tip">
+      <span>You signed in with an email link. Set a password to sign in with your email and password next time.</span>
+      <a class="btn btn-secondary btn-small" routerLink="/dashboard/profile">Set a password</a>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="state"><span class="spinner spinner-dark" aria-hidden="true"></span> Loading your dashboard…</p>
+  } @else if (loadError()) {
+    <div class="alert alert-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-link" (click)="load()">Try again</button></div>
+  } @else if (data(); as d) {
+    <ul class="counters" aria-label="Totals">
+      <li>
+        <strong>{{ d.totals.scans | number }}</strong><span>Total scans</span>
+        <small class="sub">{{ d.totals.completed }} completed@if (d.totals.reused) { · {{ d.totals.reused }} re-sent }@if (d.totals.in_progress) { · {{ d.totals.in_progress }} running }@if (d.totals.failed) { · {{ d.totals.failed }} failed }</small>
+      </li>
+      <li><strong>{{ d.totals.websites | number }}</strong><span>Websites scanned</span><small class="sub">{{ d.totals.pages | number }} page{{ d.totals.pages === 1 ? '' : 's' }} checked</small></li>
+      <li><strong>{{ d.totals.reports | number }}</strong><span>Reports ready</span><small class="sub"><a routerLink="/dashboard/reports">Open My reports</a></small></li>
+      <li><strong>{{ d.totals.issues | number }}</strong><span>Issues found</span><small class="sub">{{ d.totals.critical | number }} critical</small></li>
+    </ul>
+
+    <!-- Websites -->
+    <section class="panel" aria-labelledby="sites-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="sites-title">Scanned websites</h2>
+          <p class="panel-sub">{{ range().preset === 'all' ? 'Each website you scanned' : 'Websites you scanned ' + rangePhrase() }}, how often, and the result of the latest completed scan.</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-small" (click)="load()">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table class="card-table">
+          <thead>
+            <tr>
+              <th scope="col">Website</th><th scope="col" class="num">Scans</th><th scope="col">Last scan</th>
+              <th scope="col">Status</th><th scope="col">Latest result</th><th scope="col" class="num">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (w of d.websites; track w.website_url) {
+              <tr>
+                <td><span class="site">{{ w.host }}</span><span class="muted small block">{{ w.website_url }}</span></td>
+                <td class="num" data-label="Scans">{{ w.scans }}@if (w.reused) { <span class="muted small block-right">{{ w.fresh }} fresh · {{ w.reused }} re-sent</span> }</td>
+                <td class="nowrap" data-label="Last scan">{{ timeAgo(w.last_scan_at) }}</td>
+                <td data-label="Status"><span class="status" [class]="statusOf(w.last_status).css"><i aria-hidden="true"></i>{{ statusOf(w.last_status).label }}</span></td>
+                <td data-label="Result">
+                  @if (w.latest; as l) {
+                    <span class="result-total"><strong>{{ l.issues.total | number }}</strong> issues · {{ l.pages_scanned }} page{{ l.pages_scanned === 1 ? '' : 's' }}</span>
+                    <span class="sev-chips" [attr.aria-label]="l.issues.critical + ' critical, ' + l.issues.serious + ' serious, ' + l.issues.moderate + ' moderate, ' + l.issues.minor + ' minor'">
+                      <span class="chip c-critical" title="Critical" aria-hidden="true">{{ l.issues.critical }}</span>
+                      <span class="chip c-serious" title="Serious" aria-hidden="true">{{ l.issues.serious }}</span>
+                      <span class="chip c-moderate" title="Moderate" aria-hidden="true">{{ l.issues.moderate }}</span>
+                      <span class="chip c-minor" title="Minor" aria-hidden="true">{{ l.issues.minor }}</span>
+                    </span>
+                  } @else {
+                    <span class="muted small">No completed scan yet</span>
+                  }
+                </td>
+                <td class="cell-actions">
+                  <div class="row-actions">
+                    @if (w.report_scan_id; as rid) {
+                      <button type="button" class="act act-primary" [disabled]="downloading() === rid"
+                              (click)="download(rid, w.website_url)" [attr.aria-label]="'Download the latest PDF report for ' + w.host">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                        {{ downloading() === rid ? 'Downloading…' : 'Download' }}
+                      </button>
+                    } @else {
+                      <span class="muted small">No report yet</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr class="empty-row"><td colspan="6">@if (range().preset === 'all') { You haven't scanned a website yet. <a routerLink="/generate-report">Scan your first website</a>. } @else { No scans {{ rangePhrase() }}. <button type="button" class="btn btn-link" (click)="onRange({ preset: 'all', from: null, to: null })">Show all time</button> }</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Recent scans -->
+    <section class="panel" aria-labelledby="recent-title">
+      <h2 id="recent-title">Recent scans</h2>
+      <p class="panel-sub">Your latest scans, newest first.@if (d.totals.in_progress) { This list updates while a scan is running. }</p>
+      <div class="table-wrap">
+        <table class="card-table">
+          <thead>
+            <tr>
+              <th scope="col">Website</th><th scope="col">Level</th><th scope="col">Started</th><th scope="col">Status</th>
+              <th scope="col">Result</th><th scope="col" class="num">Report</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of d.recent_scans; track s.scan_id) {
+              <tr>
+                <td>
+                  <span class="site">{{ s.host }}</span>
+                  <span class="tag scan-kind" [class.tag-reused]="s.reused">{{ s.reused ? 'Existing report' : 'Fresh scan' }}</span>
+                </td>
+                <td data-label="Level"><span class="tag">{{ s.scan_level }}</span></td>
+                <td class="nowrap" data-label="Started">{{ fmtDateTime(s.started_at) }}</td>
+                <td data-label="Status">
+                  <span class="status" [class]="statusOf(s.status).css"><i aria-hidden="true"></i>{{ statusOf(s.status).label }}@if (s.status === 'running') { · {{ s.progress }}% }</span>
+                </td>
+                <td data-label="Result">
+                  @if (s.issues; as i) {
+                    <span class="result-total"><strong>{{ i.total | number }}</strong> issues · {{ i.critical }} critical</span>
+                  } @else { <span class="muted small">—</span> }
+                </td>
+                <td class="cell-actions">
+                  <div class="row-actions">
+                    @if (s.has_report) {
+                      <button type="button" class="act" [disabled]="downloading() === s.scan_id" (click)="download(s.scan_id, s.website_url)"
+                              [attr.aria-label]="'Download the PDF report for ' + s.host + ', ' + fmtDate(s.completed_at)">
+                        {{ downloading() === s.scan_id ? 'Downloading…' : 'Download' }}
+                      </button>
+                    } @else if (s.status === 'completed') {
+                      <span class="muted small" title="Unlock the report with your email on the scan page">Not unlocked</span>
+                    } @else {
+                      <span class="muted small">—</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr class="empty-row"><td colspan="6">{{ range().preset === 'all' ? 'No scans yet.' : 'No scans ' + rangePhrase() + '.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</main>

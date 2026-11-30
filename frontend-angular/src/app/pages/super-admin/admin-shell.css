@@ -1,0 +1,27 @@
+/* Admin top bar: same width and side padding as the admin pages (.admin in styles.css). */
+.admin-bar { flex-wrap: nowrap; max-width: var(--admin-max); padding-left: var(--admin-gutter); padding-right: var(--admin-gutter); }
+
+.admin-nav { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--glass-strong); border: 1px solid var(--glass-border);
+  box-shadow: 0 6px 18px -12px rgba(1,42,68,.3); }
+.admin-nav a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 10px;
+  font-size: .9rem; font-weight: 700; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.admin-nav a:hover { color: var(--primary-900); background: rgba(1,81,129,.06); }
+.admin-nav a.is-active { color: #fff; background: var(--primary); }
+.nav-icon { display: inline-flex; }
+.label-short { display: none; }
+.nav-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Tablets and small laptops: links move to their own full-width row under the logo and account. */
+@media (max-width: 960px) {
+  .admin-bar { flex-wrap: wrap; }
+  .admin-nav { order: 3; width: 100%; overflow-x: auto; }
+  .admin-nav a { flex: 1 0 auto; justify-content: center; }
+}
+@media (max-width: 600px) {
+  .admin-nav { overflow-x: visible; }
+  .admin-nav a { flex: 1 1 0; padding: 0 6px; gap: 6px; font-size: .84rem; }
+  /* short labels; the full label stays available to screen readers */
+  .label-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .label-short { display: inline; }
+  .admin-bar .brand-product { display: none; }
+}

@@ -1,0 +1,130 @@
+<main id="main" class="page admin user-page" tabindex="-1" aria-labelledby="page-title">
+  <div class="page-head">
+    <div>
+      <p class="kicker">My account</p>
+      <h1 id="page-title">My reports</h1>
+      <p>Websites you scanned, their results and the report files to download.</p>
+    </div>
+    <a class="btn btn-primary btn-inline" routerLink="/generate-report">+ New scan</a>
+  </div>
+
+  <div role="status" aria-live="polite">
+    @if (notice(); as n) {
+      <div class="alert notice" [class.alert-success]="n.type === 'success'" [class.alert-error]="n.type === 'error'">{{ n.text }}</div>
+    }
+  </div>
+
+  <ul class="counters" aria-label="Report totals">
+    <li><strong>{{ totals().reports }}</strong><span>Scans completed</span></li>
+    <li><strong>{{ totals().websites }}</strong><span>Websites scanned</span></li>
+    <li><strong>{{ totals().issues | number }}</strong><span>Issues found</span></li>
+    <li><strong>{{ totals().critical | number }}</strong><span>Critical issues</span></li>
+  </ul>
+
+  <section class="panel" aria-labelledby="list-title">
+    <div class="panel-head">
+      <div>
+        <h2 id="list-title">Scanned websites</h2>
+        <p class="panel-sub">Newest first. Select a website to see the details and every report file.</p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-small" (click)="load()" [disabled]="loading()">Refresh</button>
+    </div>
+    <div class="filters" role="search" aria-label="Filter reports">
+      <app-date-range-filter label="Completed" [value]="range()" (valueChange)="onRange($event)" />
+    </div>
+
+    @if (loading()) {
+      <p class="state"><span class="spinner spinner-dark" aria-hidden="true"></span> Loading your reports…</p>
+    } @else if (loadError()) {
+      <div class="alert alert-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-link" (click)="load()">Try again</button></div>
+    } @else {
+      <div class="table-wrap">
+        <table class="reports-table card-table">
+          <thead>
+            <tr>
+              <th scope="col">Website</th><th scope="col">Level</th><th scope="col">Scanned</th><th scope="col" class="num">Pages</th>
+              <th scope="col">Result</th><th scope="col" class="num">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of reports(); track r.scan_id) {
+              <tr>
+                <td>
+                  <button type="button" class="expand" [attr.aria-expanded]="expanded() === r.scan_id" [attr.aria-controls]="'r-' + r.scan_id" (click)="toggle(r.scan_id)">
+                    <span class="chev" aria-hidden="true">▸</span>
+                    <span class="site">{{ hostOf(r.website_url) }}</span>
+                  </button>
+                  @if (r.subdomains.length) {
+                    <span class="muted small sub-line">+ {{ r.subdomains.length }} subdomain{{ r.subdomains.length > 1 ? 's' : '' }}</span>
+                  }
+                </td>
+                <td data-label="Level"><span class="tag">{{ r.scan_level }}</span></td>
+                <td class="nowrap" data-label="Scanned">{{ fmtDate(r.completed_at) }}</td>
+                <td class="num" data-label="Pages">{{ r.summary.pages_scanned }}</td>
+                <td data-label="Result">
+                  <span class="result-total"><strong>{{ r.summary.issues.total | number }}</strong> issues</span>
+                  <span class="sev-chips" [attr.aria-label]="r.summary.issues.critical + ' critical, ' + r.summary.issues.serious + ' serious, ' + r.summary.issues.moderate + ' moderate, ' + r.summary.issues.minor + ' minor'">
+                    <span class="chip c-critical" title="Critical" aria-hidden="true">{{ r.summary.issues.critical }}</span>
+                    <span class="chip c-serious" title="Serious" aria-hidden="true">{{ r.summary.issues.serious }}</span>
+                    <span class="chip c-moderate" title="Moderate" aria-hidden="true">{{ r.summary.issues.moderate }}</span>
+                    <span class="chip c-minor" title="Minor" aria-hidden="true">{{ r.summary.issues.minor }}</span>
+                  </span>
+                </td>
+                <td class="cell-actions">
+                  <div class="row-actions">
+                    @if (primaryFile(r); as f) {
+                      <button type="button" class="act act-primary" [disabled]="downloading() === r.scan_id + '/' + f.id" (click)="download(r, f)"
+                              [attr.aria-label]="'Download ' + f.label + ' for ' + hostOf(r.website_url)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                        {{ downloading() === r.scan_id + '/' + f.id ? 'Downloading…' : 'Download' }}
+                      </button>
+                    } @else {
+                      <span class="muted small">No files</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+              @if (expanded() === r.scan_id) {
+                <tr class="detail-row" [id]="'r-' + r.scan_id">
+                  <td colspan="6">
+                    <div class="detail-grid">
+                      <dl class="scan-detail">
+                        <div><dt>Main website</dt><dd>{{ r.website_url }}</dd></div>
+                        <div><dt>Subdomains</dt><dd>{{ r.subdomains.length ? r.subdomains.join(', ') : 'None' }}</dd></div>
+                        <div><dt>Scanning level</dt><dd>WCAG 2.2 Level {{ r.scan_level }}</dd></div>
+                        <div><dt>Completed</dt><dd>{{ fmtDateTime(r.completed_at) }}</dd></div>
+                        <div><dt>Engines</dt><dd>{{ r.summary.engines_completed }} of {{ r.summary.engines_total }} completed</dd></div>
+                        <div><dt>Issue types</dt><dd>{{ r.summary.issue_types | number }}</dd></div>
+                        <div><dt>WCAG criteria affected</dt><dd>{{ r.summary.wcag_criteria | number }}</dd></div>
+                        <div><dt>Need manual review</dt><dd>{{ r.summary.issues.needs_review | number }}</dd></div>
+                      </dl>
+                      <div>
+                        <p class="label-caps">Report files</p>
+                        <ul class="file-list">
+                          @for (f of r.files; track f.id) {
+                            <li>
+                              <span class="file-type" [class.pdf]="f.type === 'pdf'">{{ f.type.toUpperCase() }}</span>
+                              <span class="file-label">{{ f.label }}</span>
+                              <button type="button" class="act" [disabled]="downloading() === r.scan_id + '/' + f.id" (click)="download(r, f)"
+                                      [attr.aria-label]="'Download ' + f.label">{{ downloading() === r.scan_id + '/' + f.id ? 'Downloading…' : 'Download' }}</button>
+                            </li>
+                          } @empty {
+                            <li class="muted">No report files are available for this scan.</li>
+                          }
+                        </ul>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr class="empty-row"><td colspan="6">
+                @if (range().preset === 'all') { You don't have any reports yet. <a routerLink="/generate-report">Scan a website</a> – the report appears here after you verify your email. } @else { No reports completed {{ rangePhrase() }}. <button type="button" class="btn btn-link" (click)="onRange({ preset: 'all', from: null, to: null })">Show all time</button> }
+              </td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</main>

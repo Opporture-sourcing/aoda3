@@ -1,0 +1,106 @@
+<main id="main" class="page admin" tabindex="-1" aria-labelledby="page-title">
+  <div class="page-head">
+    <div>
+      <p class="kicker">Account</p>
+      <h1 id="page-title">My profile</h1>
+      <p>Your account details and password.</p>
+    </div>
+  </div>
+
+  <div class="profile-grid">
+    <!-- Summary card -->
+    <section class="panel profile-card" aria-labelledby="who">
+      <span class="big-avatar" aria-hidden="true">{{ initials() }}</span>
+      <h2 id="who">{{ user()?.name }}</h2>
+      <p class="muted">{{ user()?.email }}</p>
+      <span class="tag" [class.tag-admin]="isAdmin()">{{ isAdmin() ? 'Super admin' : 'User' }}</span>
+      <dl class="facts">
+        <div><dt>Phone</dt><dd>{{ user()?.phone || '—' }}</dd></div>
+        <div><dt>Member since</dt><dd>{{ joined() }}</dd></div>
+        <div><dt>Last sign-in</dt><dd>{{ lastSignIn() }}</dd></div>
+        <div><dt>Status</dt><dd><span class="status st-completed"><i aria-hidden="true"></i>Active</span></dd></div>
+      </dl>
+    </section>
+
+    <div class="stack">
+      <!-- Personal details -->
+      <section class="panel" aria-labelledby="details-title">
+        <h2 id="details-title">Personal details</h2>
+        <p class="panel-sub">{{ isAdmin() ? 'Shown to other super admins and used for report emails.' : 'Used to sign in and for your report emails.' }}</p>
+        <div role="status" aria-live="polite">@if (detailsSaved()) { <div class="alert alert-success">{{ detailsSaved() }}</div> }</div>
+        @if (detailsFailed()) { <div class="alert alert-error" role="alert">{{ detailsFailed() }}</div> }
+        <form novalidate [formGroup]="details" (submit)="saveDetails($event)" aria-labelledby="details-title">
+          <div class="field">
+            <label for="p-name">Full name <span class="req" aria-hidden="true">*</span></label>
+            <div class="input-wrap">
+              <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+              <input id="p-name" type="text" formControlName="name" autocomplete="name" aria-describedby="p-name-error" [attr.aria-invalid]="detailError('name') ? 'true' : null">
+            </div>
+            <p class="field-error" id="p-name-error">{{ detailError('name') }}</p>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="p-email">Email address <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                <input id="p-email" type="email" formControlName="email" autocomplete="email" aria-describedby="p-email-error" [attr.aria-invalid]="detailError('email') ? 'true' : null">
+              </div>
+              <p class="field-error" id="p-email-error">{{ detailError('email') }}</p>
+            </div>
+            <div class="field">
+              <label for="p-phone">Phone number <span class="legend-note">(optional)</span></label>
+              <div class="input-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
+                <input id="p-phone" type="tel" formControlName="phone" inputmode="tel" autocomplete="tel" (input)="onPhoneInput()"
+                       aria-describedby="p-phone-error" [attr.aria-invalid]="detailError('phone') ? 'true' : null">
+              </div>
+              <p class="field-error" id="p-phone-error">{{ detailError('phone') }}</p>
+            </div>
+          </div>
+          <div class="form-actions"><button type="submit" class="btn btn-primary btn-inline" [disabled]="detailsSaving()">{{ detailsSaving() ? 'Saving…' : 'Save changes' }}</button></div>
+        </form>
+      </section>
+
+      <!-- Password -->
+      <section class="panel" aria-labelledby="pw-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="pw-title">{{ user()?.hasPassword ? 'Change password' : 'Set a password' }}</h2>
+            <p class="panel-sub">At least 8 characters, with a letter and a number.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-small" [attr.aria-pressed]="showPw()" (click)="showPw.set(!showPw())">
+            {{ showPw() ? 'Hide passwords' : 'Show passwords' }}
+          </button>
+        </div>
+        <div role="status" aria-live="polite">@if (pwSaved()) { <div class="alert alert-success">{{ pwSaved() }}</div> }</div>
+        <form novalidate [formGroup]="password" (submit)="savePassword($event)" aria-labelledby="pw-title">
+          @if (user()?.hasPassword) {
+          <div class="field">
+            <label for="pw-current">Current password <span class="req" aria-hidden="true">*</span></label>
+            <input id="pw-current" class="plain-input" [type]="showPw() ? 'text' : 'password'" formControlName="current" autocomplete="current-password"
+                   aria-describedby="pw-current-error" [attr.aria-invalid]="pwError('current') ? 'true' : null">
+            <p class="field-error" id="pw-current-error">{{ pwError('current') }}</p>
+          </div>
+          } @else {
+            <p class="hint no-pw">You signed in with an email link and have no password yet. Set one to sign in with your email and password.</p>
+          }
+          <div class="row">
+            <div class="field">
+              <label for="pw-next">New password <span class="req" aria-hidden="true">*</span></label>
+              <input id="pw-next" class="plain-input" [type]="showPw() ? 'text' : 'password'" formControlName="next" autocomplete="new-password"
+                     aria-describedby="pw-next-error" [attr.aria-invalid]="pwError('next') ? 'true' : null">
+              <p class="field-error" id="pw-next-error">{{ pwError('next') }}</p>
+            </div>
+            <div class="field">
+              <label for="pw-confirm">Confirm new password <span class="req" aria-hidden="true">*</span></label>
+              <input id="pw-confirm" class="plain-input" [type]="showPw() ? 'text' : 'password'" formControlName="confirm" autocomplete="new-password"
+                     aria-describedby="pw-confirm-error" [attr.aria-invalid]="pwError('confirm') ? 'true' : null">
+              <p class="field-error" id="pw-confirm-error">{{ pwError('confirm') }}</p>
+            </div>
+          </div>
+          <div class="form-actions"><button type="submit" class="btn btn-primary btn-inline" [disabled]="pwSaving()">{{ pwSaving() ? 'Saving…' : (user()?.hasPassword ? 'Update password' : 'Set password') }}</button></div>
+        </form>
+      </section>
+    </div>
+  </div>
+</main>

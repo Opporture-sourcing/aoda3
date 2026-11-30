@@ -1,0 +1,8 @@
+.label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.label-row label { font-weight: 650; font-size: .9rem; color: var(--ink); }
+.forgot { font-size: .84rem; font-weight: 600; }
+.has-toggle { padding-right: 52px !important; }
+.pw-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; border-radius: 10px;
+  background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--primary); }
+.pw-toggle:hover { background: var(--primary-50); }
+.pw-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
